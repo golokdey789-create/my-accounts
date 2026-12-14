@@ -1,6 +1,6 @@
 {
-  "appId": "com.myaccounts.app",
-  "appName": "My Accounts",
+  "appId": "com.golokdey.accounts",
+  "appName": "Golok Dey Accounts",
   "webDir": "www",
   "android": { "backgroundColor": "#12151c" }
 }
