@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Accounts</title>
+<title>Golok Dey Accounts</title>
 <meta name="claude:search" content="A personal accounting app for recording income, expenses, bank and cash transactions with receipt, payment and contra vouchers. Tracks bank and cash balance, payables, receivables, loans taken and given, group-wise summaries and charts. Similar to a simple Tally or cash book.">
 <script>/*!
  * Chart.js v4.4.1
@@ -44,9 +44,9 @@ input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-r
 th,td{padding:7px 9px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{background:var(--bl);font-size:12px}
 td.n,th.n{text-align:right}tfoot td{font-weight:700;background:var(--bl)}
 .msg{margin:10px 0;font-weight:600}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-canvas{max-height:260px}.hide{display:none}
+canvas{max-height:260px}.hide{display:none}.tile{font:inherit;font-weight:700;color:var(--pr);cursor:pointer;text-align:center;padding:16px 8px}a.l{color:var(--pr);cursor:pointer;text-decoration:underline}
 </style></head><body>
-<header><h1>📒 My Accounts</h1><nav id="nav"></nav></header>
+<header><h1>📒 Golok Dey Accounts</h1><nav id="nav"></nav></header>
 <main id="m"></main>
 <script>
 const KEY='personal-accounts-v1',TYPES=['Receipt','Payment','Contra','Credit Sale','Credit Purchase'];
@@ -62,7 +62,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const fm=n=>'₹'+(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const nat=g=>(S.groups.find(x=>x.n===g)||{}).t;
 const today=()=>new Date().toISOString().slice(0,10);
-let tab='Dashboard',msg='',pend=null,charts=[],form={type:'Receipt',date:today()};
+let tab='Dashboard',msg='',pend=null,charts=[],form={type:'Receipt',date:today()},flt={from:'',to:'',acc:'',party:'',grp:''};
 function calc(){const c={acc:{Cash:S.open.cash},inc:0,exp:0,gr:{},pt:{}};S.banks.forEach(b=>c.acc[b.n]=+b.o||0);
  for(const t of S.tx){const n=t.type==='Contra'?'Contra':nat(t.g),a=+t.amt,m=t.m,o=t.to,mk=m==='Cash'?'cash':'bank',A=c.acc;
   if(t.type==='Receipt')A[m]=(A[m]||0)+a;else if(t.type==='Payment')A[m]=(A[m]||0)-a;else if(t.type==='Contra'){A[m]=(A[m]||0)-a;A[o]=(A[o]||0)+a}
@@ -81,7 +81,7 @@ function dash(){const c=calc(),mo=[],now=new Date();
  setTimeout(()=>{charts.forEach(x=>x.destroy());charts=[];const tc=getComputedStyle(document.documentElement).getPropertyValue('--mu').trim()||'#888';Chart.defaults.color=tc;
   charts.push(new Chart($('#c1'),{type:'bar',data:{labels:mo.map(m=>m.l),datasets:[{label:'Income',data:mo.map(m=>m.i),backgroundColor:'#1a8a4a'},{label:'Expense',data:mo.map(m=>m.e),backgroundColor:'#c8362f'}]},options:{maintainAspectRatio:false}}));
   charts.push(new Chart($('#c2'),{type:'bar',data:{labels:eg.map(x=>x[0]),datasets:[{label:'Expense',data:eg.map(x=>x[1].bank+x[1].cash+x[1].cr),backgroundColor:'#c8362f'}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}}}}))},0);
- return `<div class="grid">${Object.entries(c.acc).map(([k,v])=>card(k==='Cash'?'Cash balance':k+' (bank)',v,v<0?'rd':'gn')).join('')}${card('Total (all banks + cash)',c.bank+c.cash)}${card('Total income',c.inc,'gn')}${card('Total expense',c.exp,'rd')}${card('Net surplus / (deficit)',c.inc-c.exp,c.inc>=c.exp?'gn':'rd')}${card('To receive (receivable)',c.rc)}${card('To pay (payable)',c.py)}${card('Loan taken – to repay',c.lt)}${card('Loan given – to recover',c.lg)}</div>
+ return `<p class="k"><b>${esc(P().name)}</b>${P().addr?' · '+esc(P().addr):''}${P().phone?' · '+esc(P().phone):''}</p>${tiles()}${remBox()}<div class="grid">${Object.entries(c.acc).map(([k,v])=>card(k==='Cash'?'Cash balance':k+' (bank)',v,v<0?'rd':'gn')).join('')}${card('Total (all banks + cash)',c.bank+c.cash)}${card('Total income',c.inc,'gn')}${card('Total expense',c.exp,'rd')}${card('Net surplus / (deficit)',c.inc-c.exp,c.inc>=c.exp?'gn':'rd')}${card('To receive (receivable)',c.rc)}${card('To pay (payable)',c.py)}${card('Loan taken – to repay',c.lt)}${card('Loan given – to recover',c.lg)}</div>
  <div class="two"><div class="card"><div class="k">Income vs expense – last 12 months</div><div style="height:260px"><canvas id="c1"></canvas></div></div><div class="card"><div class="k">Top expense groups</div><div style="height:260px"><canvas id="c2"></canvas></div></div></div>`}
 function add(){const f=form,gs=f.type==='Contra'?[]:S.groups.filter(g=>ALLOW[f.type].includes(g.t)),ct=f.type==='Contra',cr=f.type.startsWith('Credit');
  return `<form id="fm" class="card"><div class="f"><div><label>Voucher type</label><select id="type">${TYPES.map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select></div>
@@ -95,15 +95,54 @@ function add(){const f=form,gs=f.type==='Contra'?[]:S.groups.filter(g=>ALLOW[f.t
  <div style="margin-top:12px"><button class="btn">Save voucher</button> <span class="msg ${msg.startsWith('✓')?'gn':'rd'}">${esc(msg)}</span></div></form>
  <h2>Recent entries</h2>${led(S.tx.slice(-5).reverse())}`}
 function led(rows){return `<div class="w"><table><tr><th>Date</th><th>Voucher</th><th>Group</th><th>Party</th><th>Narration</th><th>Mode</th><th class="n">Amount</th><th></th></tr>${rows.map(t=>`<tr><td>${t.d}</td><td>${t.type}</td><td>${esc(t.g||'—')}</td><td>${esc(t.p)}</td><td>${esc(t.nar)}</td><td>${t.type==='Contra'?t.m+' → '+t.to:t.m||'Credit'}</td><td class="n">${fm(t.amt)}</td><td><button class="btn s" data-del="${t.id}">${pend===t.id?'Sure?':'Delete'}</button></td></tr>`).join('')||'<tr><td colspan="8">No entries yet.</td></tr>'}</table></div>`}
-function parties(){const c=calc(),r=Object.entries(c.pt);return `<div class="w"><table><tr><th>Party</th><th class="n">Receivable</th><th class="n">Payable</th><th class="n">Loan taken (owe)</th><th class="n">Loan given (owed to you)</th><th class="n">Net to receive / (pay)</th></tr>${r.map(([n,p])=>{const a=p.bill-p.col,b=p.pb-p.pp,l=p.lt-p.lr,g=p.lg-p.lc;return `<tr><td>${esc(n)}</td><td class="n">${fm(a)}</td><td class="n">${fm(b)}</td><td class="n">${fm(l)}</td><td class="n">${fm(g)}</td><td class="n"><b>${fm(a+g-b-l)}</b></td></tr>`}).join('')||'<tr><td colspan="6">Add entries with a party name.</td></tr>'}</table></div>`}
-function groups(){const c=calc(),tb=n=>{const r=Object.entries(c.gr).filter(([g])=>nat(g)===n),s=k=>r.reduce((a,x)=>a+x[1][k],0);return `<h2>${n} by group</h2><div class="w"><table><tr><th>Group</th><th class="n">Bank</th><th class="n">Cash</th><th class="n">Credit</th><th class="n">Total</th></tr>${r.map(([g,x])=>`<tr><td>${esc(g)}</td><td class="n">${fm(x.bank)}</td><td class="n">${fm(x.cash)}</td><td class="n">${fm(x.cr)}</td><td class="n"><b>${fm(x.bank+x.cash+x.cr)}</b></td></tr>`).join('')||'<tr><td colspan="5">None yet.</td></tr>'}</table></div>`};return tb('Income')+tb('Expense')}
-function settings(){return `<div class="card"><h2 style="margin-top:0">Opening balances</h2><div class="f">${S.banks.map((b,i)=>`<div><label>Bank name${S.banks.length>1&&!S.tx.some(t=>t.m===b.n||t.to===b.n)?' – <a href="#" data-rb="'+i+'">remove</a>':''}</label><input class="bnm" data-i="${i}" value="${esc(b.n)}"></div><div><label>${esc(b.n)} opening (₹)</label><input type="number" class="ob" data-i="${i}" step="0.01" value="${b.o}"></div>`).join('')}<div><label>Cash (₹)</label><input type="number" id="oc" step="0.01" value="${S.open.cash}"></div></div><p><button class="btn" id="so">Save balances</button></p></div>
+function partiesOld(){const c=calc(),r=Object.entries(c.pt);return `<div class="w"><table><tr><th>Party</th><th class="n">Receivable</th><th class="n">Payable</th><th class="n">Loan taken (owe)</th><th class="n">Loan given (owed to you)</th><th class="n">Net to receive / (pay)</th></tr>${r.map(([n,p])=>{const a=p.bill-p.col,b=p.pb-p.pp,l=p.lt-p.lr,g=p.lg-p.lc;return `<tr><td>${esc(n)}</td><td class="n">${fm(a)}</td><td class="n">${fm(b)}</td><td class="n">${fm(l)}</td><td class="n">${fm(g)}</td><td class="n"><b>${fm(a+g-b-l)}</b></td></tr>`}).join('')||'<tr><td colspan="6">Add entries with a party name.</td></tr>'}</table></div>`}
+function groupsOld(){const c=calc(),tb=n=>{const r=Object.entries(c.gr).filter(([g])=>nat(g)===n),s=k=>r.reduce((a,x)=>a+x[1][k],0);return `<h2>${n} by group</h2><div class="w"><table><tr><th>Group</th><th class="n">Bank</th><th class="n">Cash</th><th class="n">Credit</th><th class="n">Total</th></tr>${r.map(([g,x])=>`<tr><td>${esc(g)}</td><td class="n">${fm(x.bank)}</td><td class="n">${fm(x.cash)}</td><td class="n">${fm(x.cr)}</td><td class="n"><b>${fm(x.bank+x.cash+x.cr)}</b></td></tr>`).join('')||'<tr><td colspan="5">None yet.</td></tr>'}</table></div>`};return tb('Income')+tb('Expense')}
+function settings(){return `<div class="card"><h2 style="margin-top:0">Account holder</h2><div class="f"><div><label>Name</label><input id="pn" value="${esc(P().name)}"></div><div><label>Phone</label><input id="pp" value="${esc(P().phone)}"></div><div><label>Address</label><input id="pa" value="${esc(P().addr)}"></div></div><p><button class="btn" id="spf">Save details</button></p></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Export</h2><p class="k">One PDF with the summary, all entries, bank and cash books, every party statement and every group statement. In the installed app it opens the share sheet (save to Drive/Files or send on WhatsApp).</p><button class="btn" id="pdfall">Export ALL data to PDF</button></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Opening balances</h2><div class="f">${S.banks.map((b,i)=>`<div><label>Bank name${S.banks.length>1&&!S.tx.some(t=>t.m===b.n||t.to===b.n)?' – <a href="#" data-rb="'+i+'">remove</a>':''}</label><input class="bnm" data-i="${i}" value="${esc(b.n)}"></div><div><label>${esc(b.n)} opening (₹)</label><input type="number" class="ob" data-i="${i}" step="0.01" value="${b.o}"></div>`).join('')}<div><label>Cash (₹)</label><input type="number" id="oc" step="0.01" value="${S.open.cash}"></div></div><p><button class="btn" id="so">Save balances</button></p></div>
  <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Add a bank account</h2><div class="f"><div><label>Bank name (e.g. SBI, HDFC)</label><input id="bn"></div><div><label>Opening balance (₹)</label><input type="number" id="bo" step="0.01"></div></div><p><button class="btn" id="ab">Add bank</button></p></div>
  <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Add a group</h2><div class="f"><div><label>Name</label><input id="gn"></div><div><label>Nature</label><select id="gt">${NATS.map(n=>`<option>${n}</option>`).join('')}</select></div></div><p><button class="btn" id="ag">Add group</button> <span class="msg gn">${esc(msg)}</span></p></div>
  <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Backup</h2><p class="k">Data lives only in this browser. Copy the text below and keep it safe; paste it back here to restore.</p><textarea id="bk" rows="5">${esc(JSON.stringify(S))}</textarea><p><button class="btn" id="rs">Restore from text</button></p></div>`}
-function render(){nav();const v={Dashboard:dash,'Add Voucher':add,Ledger:()=>led(S.tx.slice().reverse()),Parties:parties,Groups:groups,Settings:settings}[tab]();$('#m').innerHTML=v;wire()}
-function nav(){$('#nav').innerHTML=['Dashboard','Add Voucher','Ledger','Parties','Groups','Settings'].map(t=>`<button class="${t===tab?'on':''}" data-t="${t}">${t}</button>`).join('')}
-function wire(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;if(pend===id){S.tx=S.tx.filter(t=>t.id!==id);pend=null;save()}else pend=id;render()});
+const TABS=['Dashboard','Add Voucher','Ledger','Bank Book','Cash Book','Parties','Party Statement','Groups','Group Statement','Reminders','Settings'];
+const byd=(a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id;
+const inR=d=>(!flt.from||d>=flt.from)&&(!flt.to||d<=flt.to);
+const fl=()=>`<div class="card f" style="margin-bottom:10px"><div><label>From date</label><input type="date" class="fl" data-k="from" value="${flt.from}"></div><div><label>To date</label><input type="date" class="fl" data-k="to" value="${flt.to}"></div></div>`;
+const tbl=(h,rows,ft='')=>`<div class="w"><table><tr>${h.map(x=>`<th class="${x[0]==='#'?'n':''}">${x.replace('#','')}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${h.length}">No entries.</td></tr>`}${ft}</table></div>`;
+const tiles=()=>`<div class="grid">${TABS.slice(1).map(t=>`<button class="card tile" data-go="${t}">${t}</button>`).join('')}</div>`;
+const names=()=>[...new Set(S.tx.map(t=>t.p).filter(Boolean))].sort();
+const eff=t=>t.type==='Credit Sale'?1:t.type==='Credit Purchase'?-1:({'Receivable Collected':-1,'Payable Paid':1,'Loan Taken':-1,'Loan Repaid':1,'Loan Given':1,'Loan Recovered':-1}[nat(t.g)]||0);
+const sel=(cls,opts,cur,lab)=>`<div class="card" style="margin-bottom:10px"><label>${lab}</label><select class="${cls}">${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+function book(A){const o=A==='Cash'?+S.open.cash:+(S.banks.find(b=>b.n===A)||{}).o||0,sg=t=>(t.type==='Receipt'&&t.m===A)||(t.type==='Contra'&&t.to===A)?1:-1;
+ const mv=S.tx.filter(t=>!t.type.startsWith('Credit')&&(t.m===A||(t.type==='Contra'&&t.to===A))).sort(byd);
+ let ob=o,R=0,P=0;mv.forEach(t=>{if(flt.from&&t.d<flt.from)ob+=sg(t)*t.amt});let b=ob;
+ const rows=mv.filter(t=>inR(t.d)).map(t=>{const s=sg(t),a=+t.amt;b+=s*a;if(s>0)R+=a;else P+=a;const par=t.type==='Contra'?'Contra: '+esc(t.m)+' → '+esc(t.to):esc(t.g)+(t.p?' – '+esc(t.p):'');
+  return `<tr><td>${t.d}</td><td>${t.type}</td><td>${par}</td><td>${esc(t.nar)}</td><td class="n">${s>0?fm(a):''}</td><td class="n">${s<0?fm(a):''}</td><td class="n"><b>${fm(b)}</b></td></tr>`});
+ return `<h2>${esc(A)} book</h2>`+tbl(['Date','Voucher','Particulars','Narration','#Receipt (Dr)','#Payment (Cr)','#Balance'],[`<tr><td colspan="6"><b>Opening balance</b></td><td class="n"><b>${fm(ob)}</b></td></tr>`,...rows],`<tfoot><tr><td colspan="4">Total / Closing balance</td><td class="n">${fm(R)}</td><td class="n">${fm(P)}</td><td class="n">${fm(b)}</td></tr></tfoot>`)}
+function bankBk(){const bs=S.banks.map(b=>b.n);if(!bs.includes(flt.acc))flt.acc=bs[0];return fl()+sel('fa',bs,flt.acc,'Bank account')+book(flt.acc)}
+function parties(){const c=calc();return tbl(['Party (tap for statement)','Phone (for WhatsApp)','#Receivable','#Payable','#Loan taken (owe)','#Loan given (owed to you)','#Net to receive / (pay)'],Object.entries(c.pt).map(([n,p])=>{const a=p.bill-p.col,b=p.pb-p.pp,l=p.lt-p.lr,g=p.lg-p.lc;return `<tr><td><a class="l" data-go="Party Statement" data-p="${esc(n)}">${esc(n)}</a></td><td><input class="ph" data-p="${esc(n)}" value="${esc((S.pm[n]||{}).ph||'')}" placeholder="91XXXXXXXXXX" style="min-width:130px"></td><td class="n">${fm(a)}</td><td class="n">${fm(b)}</td><td class="n">${fm(l)}</td><td class="n">${fm(g)}</td><td class="n"><b>${fm(a+g-b-l)}</b></td></tr>`}))}
+function pstat(){const ps=names();if(!ps.includes(flt.party))flt.party=ps[0]||'';const P=flt.party;if(!P)return '<div class="card">Add entries with a party name first.</div>';
+ const all=S.tx.filter(t=>t.p===P).sort(byd);let ob=0;all.forEach(t=>{if(flt.from&&t.d<flt.from)ob+=eff(t)*t.amt});let b=ob;
+ const rows=all.filter(t=>inR(t.d)).map(t=>{const e=eff(t)*t.amt;b+=e;return `<tr><td>${t.d}</td><td>${t.type}</td><td>${esc(t.g)}</td><td>${esc(t.nar)}</td><td>${t.type.startsWith('Credit')?'Credit':esc(t.m)}</td><td class="n">${fm(t.amt)}</td><td class="n">${e?(e>0?'+':'−')+fm(Math.abs(e)):'–'}</td><td class="n"><b>${fm(b)}</b></td></tr>`});
+ const p=calc().pt[P]||{bill:0,col:0,pb:0,pp:0,lt:0,lr:0,lg:0,lc:0};
+ return fl()+sel('fp',ps,P,'Party')+`<div class="grid">${card('Receivable',p.bill-p.col)}${card('Payable',p.pb-p.pp)}${card('Loan taken (you owe)',p.lt-p.lr)}${card('Loan given (owed to you)',p.lg-p.lc)}${card('Net to receive / (pay)',p.bill-p.col+p.lg-p.lc-p.pb+p.pp-p.lt+p.lr)}</div><p class="k">Balance: plus = party owes you, minus = you owe party.</p>`+tbl(['Date','Voucher','Group','Narration','Mode','#Amount','#Effect','#Balance'],[`<tr><td colspan="7"><b>Opening balance</b></td><td class="n"><b>${fm(ob)}</b></td></tr>`,...rows],`<tfoot><tr><td colspan="7">Closing balance</td><td class="n">${fm(b)}</td></tr></tfoot>`)}
+function groups(){const m={};S.tx.filter(t=>t.g&&inR(t.d)).forEach(t=>{const x=m[t.g]=m[t.g]||{b:0,c:0,r:0,n:0},k=t.type.startsWith('Credit')?'r':t.m==='Cash'?'c':'b';x[k]+=+t.amt;x.n++});
+ return fl()+tbl(['Group (tap for statement)','Nature','#Entries','#Bank','#Cash','#Credit','#Total'],Object.entries(m).sort((a,b)=>(nat(a[0])||'').localeCompare(nat(b[0])||'')).map(([g,x])=>`<tr><td><a class="l" data-go="Group Statement" data-g="${esc(g)}">${esc(g)}</a></td><td>${nat(g)||''}</td><td class="n">${x.n}</td><td class="n">${fm(x.b)}</td><td class="n">${fm(x.c)}</td><td class="n">${fm(x.r)}</td><td class="n"><b>${fm(x.b+x.c+x.r)}</b></td></tr>`))}
+function gstat(){const gl=S.groups.map(g=>g.n);if(!gl.includes(flt.grp))flt.grp=gl[0];const G=flt.grp;let T=0;
+ const rows=S.tx.filter(t=>t.g===G&&inR(t.d)).sort(byd).map(t=>{T+=+t.amt;return `<tr><td>${t.d}</td><td>${t.type}</td><td>${esc(t.p)}</td><td>${esc(t.nar)}</td><td>${t.type.startsWith('Credit')?'Credit':esc(t.m)}</td><td class="n">${fm(t.amt)}</td></tr>`});
+ return fl()+sel('fg',gl,G,'Group')+`<p class="k">Nature: ${nat(G)}</p>`+tbl(['Date','Voucher','Party','Narration','Mode','#Amount'],rows,`<tfoot><tr><td colspan="5">Total</td><td class="n">${fm(T)}</td></tr></tfoot>`)}
+const dues=()=>{const t=new Date(today());return Object.entries(calc().pt).map(([n,p])=>({n,amt:p.bill-p.col+p.lg-p.lc})).filter(x=>x.amt>0.005).map(x=>{const m=S.pm[x.n]||{};return{...x,ph:m.ph||'',last:m.last||'',due:!m.last||(t-new Date(m.last))/864e5>=S.rem}})};
+const waUrl=n=>{const x=dues().find(d=>d.n===n);let p=x.ph;if(p.length===10)p='91'+p;return 'https://wa.me/'+p+'?text='+encodeURIComponent('Dear '+n+', this is a friendly reminder from '+P().name+'. An amount of '+fm(x.amt)+' is pending from you as on '+today().split('-').reverse().join('-')+'. Kindly arrange the payment at the earliest. Thank you.')};
+const remBox=()=>{const d=dues().filter(x=>x.due);return d.length?`<div class="card" style="margin-bottom:12px"><b>🔔 ${d.length} party reminder${d.length>1?'s are':' is'} due</b> – pending ${fm(d.reduce((s,x)=>s+x.amt,0))}. <a class="l" data-go="Reminders">Open Reminders</a></div>`:''};
+function remTab(){return `<div class="card" style="margin-bottom:10px"><label>Remind again after (days)</label><input type="number" id="rem" min="1" value="${S.rem}" style="max-width:120px"></div>`+tbl(['Party','Phone','#Pending','Last reminded','Status','Send'],dues().map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.ph)||'<a class="l" data-go="Parties">add phone</a>'}</td><td class="n"><b>${fm(x.amt)}</b></td><td>${x.last||'–'}</td><td>${x.due?'<b class="rd">Due now</b>':'Reminded'}</td><td>${x.ph?`<button class="btn s" data-wa="${esc(x.n)}">WhatsApp</button>`:''}</td></tr>`))+`<p class="k">Parties who owe you (receivables and loans given) appear here and come up again on schedule. Tap WhatsApp: the message is written for you and you only press Send. A web or Android app cannot send WhatsApp messages silently by itself.</p>`}
+function wire2(){document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{tab=e.dataset.go;if(e.dataset.p)flt.party=e.dataset.p;if(e.dataset.g)flt.grp=e.dataset.g;msg='';pend=null;render();scrollTo(0,0)});
+ document.querySelectorAll('.fl').forEach(i=>i.onchange=()=>{flt[i.dataset.k]=i.value;render()});
+ [['.fa','acc'],['.fp','party'],['.fg','grp']].forEach(([s,k])=>{const e=$(s);if(e)e.onchange=()=>{flt[k]=e.value;render()}});
+ document.querySelectorAll('.ph').forEach(i=>i.onchange=()=>{const p=i.dataset.p;S.pm[p]=S.pm[p]||{};S.pm[p].ph=i.value.replace(/\D/g,'');save();render()});
+ document.querySelectorAll('[data-wa]').forEach(a=>a.onclick=()=>{const p=a.dataset.wa,u=waUrl(p);S.pm[p]=S.pm[p]||{};S.pm[p].last=today();save();if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())location.href=u;else window.open(u,'_blank','noopener');setTimeout(render,600)});
+ const r=$('#rem');if(r)r.onchange=()=>{S.rem=Math.max(1,+r.value||7);save();render()}}
+function render(){if(!S.pm)S.pm={};if(!S.rem)S.rem=7;nav();const v={Dashboard:dash,'Add Voucher':add,Ledger:()=>fl()+led(S.tx.filter(t=>inR(t.d)).reverse()),'Bank Book':bankBk,'Cash Book':()=>fl()+book('Cash'),Parties:parties,'Party Statement':pstat,Groups:groups,'Group Statement':gstat,Reminders:remTab,Settings:settings}[tab]();$('#m').innerHTML=(tab==='Dashboard'||tab==='Add Voucher'||tab==='Settings'||tab==='Reminders'?'':'<p><button class="btn s" id="pdf1">⬇ Export this page to PDF</button></p>')+v;wire()}
+function nav(){$('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-t="${t}">${t}</button>`).join('')}
+function wire(){wire2();document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;if(pend===id){S.tx=S.tx.filter(t=>t.id!==id);pend=null;save()}else pend=id;render()});
  const fmEl=$('#fm');if(fmEl){$('#type').onchange=e=>{form.type=e.target.value;form.g=null;msg='';render()};
   fmEl.onsubmit=e=>{e.preventDefault();const t={id:Date.now(),d:$('#date').value,type:form.type,g:$('#g')?.value||'',p:($('#p')?.value||'').trim(),nar:$('#nar').value,m:$('#m')?.value||'',amt:+$('#amt').value};
    if(form.type==='Contra'){t.m=$('#m').value;t.to=$('#to').value;if(t.m===t.to){msg='From and To must differ';return render()}}
@@ -114,5 +153,33 @@ function wire(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=
   $('#ab').onclick=()=>{const n=$('#bn').value.trim();if(n&&n!=='Cash'&&!S.banks.find(b=>b.n===n)){S.banks.push({n,o:+$('#bo').value||0});save();msg='✓ Bank added';render()}};document.querySelectorAll('[data-rb]').forEach(a=>a.onclick=e=>{e.preventDefault();S.banks.splice(+a.dataset.rb,1);save();render()});
   $('#rs').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(o.tx&&o.groups&&o.open){S=o;if(!S.banks)S.banks=[{n:'Bank',o:S.open.bank||0}];save();msg='';tab='Dashboard';render()}}catch(e){msg='Invalid backup text';render()}}}}
 $('#nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;msg='';pend=null;render()}};
+const P=()=>S.prof||(S.prof={name:'Golok Dey',addr:'',phone:''});
+const NSr=/^[-+]?₹/,cl=s=>String(s??'').replace(/₹/g,'Rs ').replace(/[–—−]/g,'-').replace(/→/g,'>').replace(/[^\x20-\x7e]/g,'?'),pe=s=>cl(s).replace(/[\\()]/g,'\\$&');
+function secs(el,t){let d=el;if(typeof el==='string'){d=document.createElement('div');d.innerHTML=el}
+ return [...d.querySelectorAll('table')].map((tb,n)=>{const rows=[...tb.querySelectorAll('tr')].map(r=>{const o=[];[...r.children].forEach(c=>{const i=c.querySelector('input'),b=c.querySelector('button');o.push(b?'':(i?i.value:c.textContent).trim());for(let k=1;k<(+c.colSpan||1);k++)o.push('')});return o});
+  let h=rows.shift()||[],r=rows;const k=h.map((x,i)=>x?i:-1).filter(i=>i>=0);if(k.length<h.length){r=rows.map(q=>q.length===h.length?k.map(i=>q[i]):q);h=k.map(i=>h[i])}
+  return {t:t+(n?' ('+(n+1)+')':''),h,r}})}
+function mkpdf(ss){const pg=[];let c,y;const np=()=>{c=[];pg.push(c);y=560};np();
+ const tx=(x,s,b)=>c.push(`BT /F${b?2:1} 8 Tf ${x.toFixed(1)} ${y} Td (${pe(s)}) Tj ET`),pr=P();
+ tx(40,'GOLOK DEY ACCOUNTS',1);y-=12;tx(40,pr.name+(pr.addr?', '+pr.addr:'')+(pr.phone?' | '+pr.phone:''));y-=12;tx(40,'Generated on '+today());y-=20;
+ for(const s of ss){const w=760/Math.max(s.h.length,1),mx=Math.floor(w/4.3)-1,row=(r,b)=>{if(y<40)np();r.forEach((v,i)=>{let t=cl(v);if(t.length>mx)t=t.slice(0,mx-1)+'.';tx(NSr.test(String(v))?40+w*(i+1)-4-t.length*4.2:40+w*i,t,b)});y-=11};
+  if(y<90)np();tx(40,s.t,1);y-=14;row(s.h,1);s.r.forEach(r=>row(r));y-=14}
+ const o=['<</Type/Catalog/Pages 2 0 R>>',null,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold>>'],k=[];
+ pg.forEach(p=>{const s=p.join('\n');o.push(`<</Length ${s.length}>>stream\n${s}\nendstream`);o.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${o.length} 0 R>>`);k.push(o.length+' 0 R')});
+ o[1]=`<</Type/Pages/Kids[${k.join(' ')}]/Count ${k.length}>>`;let out='%PDF-1.4\n';const off=[];
+ o.forEach((b,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${b}\nendobj\n`});const xr=out.length;
+ return out+`xref\n0 ${o.length+1}\n0000000000 65535 f \n`+off.map(f=>String(f).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${o.length+1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`}
+async function exportPdf(ss,name){const out=mkpdf(ss),C=window.Capacitor;
+ if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins.Filesystem&&C.Plugins.Share){try{const f=await C.Plugins.Filesystem.writeFile({path:name+'.pdf',data:btoa(out),directory:'CACHE'});await C.Plugins.Share.share({title:name,url:f.uri});return}catch(e){}}
+ const u=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));window.open(u,'_blank')||(location.href=u)}
+function allSecs(){const sv=flt,o=[],c=calc(),add=(h,t)=>o.push(...secs(h,t));flt={from:'',to:'',acc:'',party:'',grp:''};
+ o.push({t:'Summary as on '+today(),h:['Item','Amount'],r:[...Object.entries(c.acc).map(([k,v])=>[k==='Cash'?'Cash balance':k+' (bank) balance',fm(v)]),['Total income',fm(c.inc)],['Total expense',fm(c.exp)],['Net surplus / (deficit)',fm(c.inc-c.exp)],['Receivable',fm(c.rc)],['Payable',fm(c.py)],['Loan taken - to repay',fm(c.lt)],['Loan given - to recover',fm(c.lg)]]});
+ add(led(S.tx.slice().sort(byd)),'All entries');S.banks.forEach(b=>add(book(b.n),b.n+' bank book'));add(book('Cash'),'Cash book');
+ add(parties(),'Party summary');names().forEach(p=>{flt.party=p;add(pstat(),'Party statement: '+p)});
+ add(groups(),'Group summary');S.groups.forEach(g=>{if(S.tx.some(t=>t.g===g.n)){flt.grp=g.n;add(gstat(),'Group statement: '+g.n)}});flt=sv;return o}
+$('#m').addEventListener('click',e=>{const i=e.target.id;
+ if(i==='pdf1')exportPdf(secs($('#m'),tab),'GolokDey_'+tab.replace(/\W/g,''));
+ if(i==='pdfall')exportPdf(allSecs(),'GolokDey_AllData');
+ if(i==='spf'){S.prof={name:$('#pn').value.trim()||'Golok Dey',addr:$('#pa').value.trim(),phone:$('#pp').value.trim()};save();e.target.textContent='✓ Saved'}});
 render();
 </script></body></html>
